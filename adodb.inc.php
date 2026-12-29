@@ -1550,6 +1550,15 @@ if (!defined('_ADODB_LAYER')) {
 	}
 
 	/**
+	 * Indicates whether a transaction is currently active.
+	 * 
+	 * @return bool True if a transaction is active, false otherwise.
+	 */
+	function HasActiveTransaction():bool {
+		return $this->transCnt > 0;
+	}
+
+	/**
 	 * Check if transaction has failed, only for Smart Transactions.
 	 */
 	function HasFailedTrans() {
