@@ -1550,6 +1550,15 @@ if (!defined('_ADODB_LAYER')) {
 	}
 
 	/**
+	 * Indicates whether a transaction is currently active.
+	 * 
+	 * @return bool True if a transaction is active, false otherwise.
+	 */
+	function HasActiveTransaction():bool {
+		return $this->transCnt > 0;
+	}
+
+	/**
 	 * Check if transaction has failed, only for Smart Transactions.
 	 */
 	function HasFailedTrans() {
@@ -2688,7 +2697,12 @@ if (!defined('_ADODB_LAYER')) {
 						$em = 'Cache write error';
 						$en = -32000;
 
-						if ($fn = $this->raiseErrorFn) {
+						/**
+						 * If a "Cache write error" occurs, we use `$this->_oldRaiseFn` instead of `$this->raiseErrorFn` to prevent a transaction that was started before the read operation from being rolled back.
+						 * This ensures that, provided no other errors occurred during the transaction, it will not be aborted due to a cache write failure, since the query itself was executed successfully through `Execute()` and the read operation did not fail.
+						 * By calling `_oldRaiseFn`, we ensure that the error is handled through the standard error-handling mechanism rather than through `ADODB_TransMonitor`, which would otherwise cause the transaction to be rolled back.
+						 */
+						if ($fn = $this->_oldRaiseFn) {
 							$fn($this->databaseType,'CacheExecute', $en, $em, $md5file,$sql,$this);
 						}
 					} else {
